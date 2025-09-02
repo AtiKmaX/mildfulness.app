@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mindfulness Meditation – Breathing with Fractals</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#121a2e;
+    --panel2:#0f1628;
+    --text:#dde7ff;
+    --muted:#9db0d9;
+    --accent:#79ffe1;
+    --accent2:#a08bff;
+    --good:#62d093;
+    --warn:#ffcf66;
+    --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,Apple Color Emoji,Segoe UI Emoji;
+    color:var(--text);
+    background: radial-gradient(1200px 800px at 80% -10%, #1a2447 0%, #0c1227 45%, #0b1020 100%);
+    overflow:hidden;
+  }
+  header{
+    position:fixed; top:0; left:0; right:0; z-index:20;
+    backdrop-filter: blur(8px);
+    background: linear-gradient(180deg, rgba(12,18,39,0.85), rgba(12,18,39,0.45) 65%, transparent);
+    border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .wrap{
+    max-width:1280px; margin:0 auto; padding:12px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+  }
+  h1{font-size:18px; margin:0; letter-spacing:0.4px; color:#eaf3ff}
+  .controls{
+    display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; align-items:center;
+  }
+  .control{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid rgba(255,255,255,0.08);
+    color:var(--text);
+    padding:8px 10px;
+    border-radius:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .control label{font-size:12px; color:var(--muted)}
+  .control input[type=number], .control select, .control input[type=text]{
+    background:#0c1326; color:var(--text); border:1px solid rgba(255,255,255,0.08);
+    padding:6px 8px; border-radius:8px; width:100px; font-size:13px;
+  }
+  .btn{
+    cursor:pointer; user-select:none;
+    background:linear-gradient(180deg,#1f2b50,#162143);
+    border:1px solid rgba(255,255,255,0.12);
+    padding:10px 14px;
+    border-radius:12px;
+    color:#e9f3ff;
+    font-weight:600;
+    letter-spacing:0.3px;
+    transition: transform .05s ease, background .2s ease, box-shadow .2s ease;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .btn:hover{background:linear-gradient(180deg,#2a3766,#182650)}
+  .btn:active{transform: translateY(1px)}
+  .btn.secondary{background:linear-gradient(180deg,#18203f,#121a33)}
+  .btn.good{border-color:rgba(98,208,147,0.5); box-shadow:0 10px 20px rgba(98,208,147,0.18), inset 0 1px 0 rgba(255,255,255,0.06)}
+  .btn.warn{border-color:rgba(255,207,102,0.38)}
+  .btn.danger{border-color:rgba(255,107,107,0.4)}
+  .row{display:flex; gap:8px; align-items:center}
+  .canvas-wrap{ position:absolute; inset:0; top:120px; }
+  canvas{display:block; width:100%; height:100%}
+  .hud{
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+    display:flex; gap:10px; flex-wrap:wrap; z-index:10;
+  }
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:14px;
+    padding:12px 14px;
+    min-width:240px;
+    display:flex; gap:10px; align-items:center;
+    box-shadow:0 12px 30px rgba(0,0,0,0.35);
+  }
+  .big{ font-size:28px; font-weight:700; color:#eaf3ff; letter-spacing:0.4px; }
+  .sub{ font-size:12px; color:var(--muted) }
+  .phase{ font-weight:700; letter-spacing:0.6px; font-size:12px; padding:4px 8px; border-radius:999px; border:1px solid rgba(255,255,255,0.12);}
+  .phase.in{color:#b0ffe8; border-color:rgba(121,255,225,0.4); background:rgba(121,255,225,0.08)}
+  .phase.hold{color:#ffd98a; border-color:rgba(255,207,102,0.4); background:rgba(255,207,102,0.08)}
+  .phase.out{color:#ffb3c0; border-color:rgba(255,107,107,0.4); background:rgba(255,107,107,0.08)}
+  .meter{ position:relative; height:10px; width:100%; background:#0d1429; border-radius:999px; overflow:hidden; border:1px solid rgba(255,255,255,0.06); }
+  .fill{ position:absolute; top:0; left:0; bottom:0; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent2)); border-right:1px solid rgba(255,255,255,0.45); box-shadow: 0 0 24px rgba(121,255,225,0.3); }
+  .small{font-size:12px; color:var(--muted)}
+  .pill{ font-size:12px; padding:6px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.12); background:linear-gradient(180deg,#162143,#121936); }
+  .kpi{display:flex; flex-direction:column; gap:6px; min-width:160px}
+  .kbd{ font-family: ui-monospace, Menlo, Consolas, monospace; padding:2px 6px; border:1px solid rgba(255,255,255,0.18); border-bottom-width:2px; border-radius:6px; background:#0d1530; color:#cfe1ff; font-size:12px;}
+  .tooltip{color:#9fb6ff; font-size:12px}
+  .footer{ position:fixed; right:16px; bottom:16px; z-index:10; color:#9fb6ff; font-size:12px; opacity:0.85 }
+  .rightDock{
+    position:fixed; top:130px; right:12px; display:flex; flex-direction:column; gap:10px; z-index:12; width:280px;
+  }
+  textarea.note{
+    width:100%; min-height:100px; background:#0c1326; color:#dfe7ff; border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:10px; font-size:13px;
+  }
+  .modal{
+    position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center; z-index:50;
+  }
+  .modal .dialog{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:16px; padding:16px; width:min(680px, calc(100% - 24px));
+  }
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+  @media (max-width: 900px){
+    .canvas-wrap{ top:160px }
+    .rightDock{ position:static; width:auto; padding:0 12px; flex-direction:column; }
+    .hud{ left:12px; right:12px; transform:none }
+    header{ top:0 }
+    .footer{ right:12px }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Mindfulness Meditation</h1>
+      <div class="controls" role="group" aria-label="Controls">
+        <div class="control">
+          <label for="pattern">Background</label>
+          <select id="pattern" aria-label="Background pattern">
+            <option value="fern">Fractal Fern</option>
+            <option value="flow">Flow Field</option>
+            <option value="galaxy">Spiral Galaxy</option>
+            <option value="lotus">Lotus Bloom</option>
+            <option value="mandala">Mandala Symmetry</option>
+            <option value="waves">Ocean Waves</option>
+            <option value="mountains">Mountain Mist</option>
+            <option value="forest">Forest Canopy</option>
+            <option value="breathingRing">Breath Ring</option>
+            <option value="starfield">Starfield Drift</option>
+            <option value="sand">Zen Sand Ripples</option>
+            <option value="clouds">Calm Clouds</option>
+            <option value="quilts">Quilt Tiling</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="breath">Breath (in-hold-out-hold)</label>
+          <select id="breath" aria-label="Breathing pattern">
+            <option value="4-4-6-2">4-4-6-2 Calm</option>
+            <option value="4-0-6-0">4-0-6-0 Basic</option>
+            <option value="4-7-8-0">4-7-8 Relax</option>
+            <option value="5-5-5-5">5-5-5-5 Box</option>
+            <option value="6-2-7-2">6-2-7-2 Deep</option>
+            <option value="4-4-4-4">4-4-4-4 Balanced</option>
+            <option value="3-3-6-0">3-3-6-0 Calm Start</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="duration">Duration (min)</label>
+          <input id="duration" type="number" min="1" max="90" value="10" />
+        </div>
+        <div class="control">
+          <label for="goal">Daily goal (min)</label>
+          <input id="goal" type="number" min="1" max="120" value="10" />
+        </div>
+        <div class="control">
+          <label for="sound">Soundscape</label>
+          <select id="sound" aria-label="Soundscape">
+            <option value="ambient">Ambient Pad</option>
+            <option value="birds">Morning Birds</option>
+            <option value="forest">Forest</option>
+            <option value="creek">Gentle Creek</option>
+            <option value="wind">Soft Wind</option>
+            <option value="rainLight">Light Rain</option>
+            <option value="rainThunder">Thunder Rain</option>
+            <option value="ocean">Ocean</option>
+            <option value="brownNoise">Brown Noise</option>
+            <option value="pinkNoise">Pink Noise</option>
+            <option value="bowl">Tibetan Bowl</option>
+            <option value="om">OM Chant</option>
+            <option value="chimes">Wind Chimes</option>
+            <option value="mute">Mute</option>
+          </select>
+        </div>
+        <button class="btn good" id="startBtn" aria-label="Start session">Start</button>
+        <button class="btn secondary" id="pauseBtn" aria-label="Pause/resume session" disabled>Pause</button>
+        <button class="btn danger" id="resetBtn" aria-label="Reset session" disabled>Reset</button>
+        <button class="btn" id="helpBtn" aria-label="Help">?</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="canvas-wrap" aria-hidden="true">
+    <canvas id="gl"></canvas>
+  </div>
+
+  <aside class="rightDock" aria-label="Side panel">
+    <div class="card" style="flex-direction:column; align-items:flex-start;">
+      <div class="row" style="justify-content:space-between; width:100%;">
+        <div class="sub">Session stats</div>
+        <div class="pill"><span id="cycleCount">0</span> cycles</div>
+      </div>
+      <div class="meter" aria-label="Phase progress">
+        <div class="fill" id="phaseFill"></div>
+      </div>
+      <div class="row" style="justify-content:space-between; width:100%;">
+        <div class="small">Phase: <span id="phaseTimeLeft">0.0s</span></div>
+        <div class="small">Total: <span id="totalTimeLeft">00:00</span></div>
+      </div>
+      <div class="row" style="gap:6px; margin-top:6px;">
+        <span class="phase in" id="phaseBadge">INHALE</span>
+        <span class="pill">BRPM: <span id="brpm">0.0</span></span>
+      </div>
+    </div>
+
+    <div class="card kpi">
+      <div class="sub">Streak</div>
+      <div class="big"><span id="streak">0</span> days</div>
+      <div class="tooltip">Daily streak saved locally</div>
+    </div>
+
+    <div class="card kpi">
+      <div class="sub">Goal progress</div>
+      <div class="big"><span id="goalProgress">0</span>/<span id="goalTotal">10</span> min</div>
+      <div class="tooltip">Resets daily</div>
+    </div>
+
+    <div class="card" style="flex-direction:column; align-items:flex-start;">
+      <div class="sub">Notes / Journal</div>
+      <textarea id="journal" class="note" placeholder="How do you feel? Any distractions?"></textarea>
+      <div class="row" style="width:100%; justify-content:space-between;">
+        <button class="btn secondary" id="saveNoteBtn">Save</button>
+        <button class="btn" id="exportBtn">Export</button>
+        <button class="btn" id="importBtn">Import</button>
+      </div>
+    </div>
+
+    <div class="card" style="flex-direction:column; align-items:flex-start;">
+      <div class="sub">Distraction log</div>
+      <div class="row" style="gap:6px; flex-wrap:wrap;">
+        <button class="btn warn" data-distract="thought">Thought</button>
+        <button class="btn warn" data-distract="phone">Phone</button>
+        <button class="btn warn" data-distract="noise">Noise</button>
+        <button class="btn warn" data-distract="body">Body</button>
+      </div>
+      <div class="small" id="dlog">0 distractions</div>
+    </div>
+
+    <div class="card" style="flex-direction:column; align-items:flex-start;">
+      <div class="sub">Presets</div>
+      <div class="row" style="flex-wrap:wrap;">
+        <button class="btn" data-preset="box">Box</button>
+        <button class="btn" data-preset="478">4-7-8</button>
+        <button class="btn" data-preset="calm">Calm</button>
+        <button class="btn" data-preset="deep">Deep</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label class="small"><input type="checkbox" id="reducedMotion"> Reduced motion</label>
+        <label class="small" style="margin-left:8px;"><input type="checkbox" id="chimesCue"> Chime cues</label>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label class="small">Theme:</label>
+        <select id="themeSel" style="width:auto;">
+          <option value="night">Night</option>
+          <option value="forest">Forest</option>
+          <option value="ocean">Ocean</option>
+          <option value="rose">Rose</option>
+        </select>
+      </div>
+    </div>
+  </aside>
+
+  <div class="hud" aria-live="polite">
+    <div class="card">
+      <div class="row" style="gap:12px;">
+        <div class="sub">Breath Coach</div>
+        <svg id="coach" width="80" height="80" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="32" stroke="#79ffe1" stroke-width="3" fill="none" opacity="0.6"/>
+          <circle id="coachFill" cx="50" cy="50" r="32" stroke="#a08bff" stroke-width="6" fill="none" stroke-dasharray="201" stroke-dashoffset="201" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="phase in" id="phaseBadge2">INHALE</div>
+          <div class="small">Follow ring expansion/contraction</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Tips: Space pause/resume • M mute • F fullscreen • H help • D log distraction • J focus journal
+  </div>
+
+  <div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="dialog">
+      <h2 id="helpTitle">Shortcuts & Tips</h2>
+      <ul>
+        <li>Space: start/pause, F: fullscreen, M: mute/unmute, H: help</li>
+        <li>D: quick distraction log, J: focus journal</li>
+        <li>Change background/sound anytime; visuals sync to breath.</li>
+        <li>Reduced motion lowers animation intensity for sensitive users.</li>
+      </ul>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn" id="closeHelp">Close</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // Utils
+  const fmtMMSS = (s) => { s=Math.max(0, Math.floor(s)); const m=Math.floor(s/60), ss=s%60; return (m<10?'0':'')+m+':' + (ss<10?'0':'')+ss; };
+  const clamp = (x,a,b)=>Math.min(b,Math.max(a,x));
+
+  // Elements
+  const canvas = document.getElementById('gl');
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const helpBtn = document.getElementById('helpBtn');
+  const patternSel = document.getElementById('pattern');
+  const breathSel = document.getElementById('breath');
+  const durationInput = document.getElementById('duration');
+  const goalInput = document.getElementById('goal');
+  const soundSel = document.getElementById('sound');
+  const phaseBadge = document.getElementById('phaseBadge');
+  const phaseBadge2 = document.getElementById('phaseBadge2');
+  const phaseFill = document.getElementById('phaseFill');
+  const phaseTimeLeftEl = document.getElementById('phaseTimeLeft');
+  const totalTimeLeftEl = document.getElementById('totalTimeLeft');
+  const cycleCountEl = document.getElementById('cycleCount');
+  const brpmEl = document.getElementById('brpm');
+  const streakEl = document.getElementById('streak');
+  const goalProgressEl = document.getElementById('goalProgress');
+  const goalTotalEl = document.getElementById('goalTotal');
+  const coachFill = document.getElementById('coachFill');
+  const journalEl = document.getElementById('journal');
+  const saveNoteBtn = document.getElementById('saveNoteBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const reducedMotionEl = document.getElementById('reducedMotion');
+  const chimesCueEl = document.getElementById('chimesCue');
+  const themeSel = document.getElementById('themeSel');
+  const helpModal = document.getElementById('helpModal');
+  const closeHelp = document.getElementById('closeHelp');
+
+  // State
+  let running=false, paused=false;
+  let sessionEndTs=0, totalDuration=10*60;
+  let cycleIdx=0, phaseIdx=0, elapsedInPhase=0;
+  let breathPattern=[4,4,6,2];
+  let lastFrame=0, rafId=0;
+  let breathHistory=[];
+  let distractions=0;
+  let audioCtx=null, ambientGain, cueGain;
+  let chimeBuf=null;
+  let muted=false;
+  let gl, program, uniforms={}, mode=0;
+  let reducedMotion=false;
+
+  // Local storage keys
+  const LS = {
+    streak: 'mindful_streak',
+    goal: 'mindful_goal',
+    goalProgress: 'mindful_goal_progress',
+    settings: 'mindful_settings',
+    journal: 'mindful_journal',
+    distractions: 'mindful_distractions'
+  };
+
+  // Settings load/save
+  function loadSettings(){
+    try{
+      const s = JSON.parse(localStorage.getItem(LS.settings)||'{}');
+      if(s.pattern) patternSel.value=s.pattern;
+      if(s.breath) breathSel.value=s.breath;
+      if(s.duration) durationInput.value=s.duration;
+      if(s.goal) goalInput.value=s.goal;
+      if(s.sound) soundSel.value=s.sound;
+      if(s.reducedMotion) reducedMotionEl.checked=s.reducedMotion;
+      if(s.chimesCue) chimesCueEl.checked=s.chimesCue;
+      if(s.theme) themeSel.value=s.theme;
+      applyTheme(themeSel.value);
+      reducedMotion = !!s.reducedMotion;
+      goalTotalEl.textContent = goalInput.value;
+    }catch(e){}
+  }
+  function saveSettings(){
+    const s = {
+      pattern: patternSel.value,
+      breath: breathSel.value,
+      duration: durationInput.value,
+      goal: goalInput.value,
+      sound: soundSel.value,
+      reducedMotion: reducedMotionEl.checked,
+      chimesCue: chimesCueEl.checked,
+      theme: themeSel.value
+    };
+    localStorage.setItem(LS.settings, JSON.stringify(s));
+  }
+
+  // Streak & goal
+  function loadStreak(){
+    const v = JSON.parse(localStorage.getItem(LS.streak)||'{}');
+    streakEl.textContent = v.streak||0;
+    return v;
+  }
+  function saveStreakSessionComplete(){
+    try{
+      const v = JSON.parse(localStorage.getItem(LS.streak)||'{}');
+      const today = new Date(); today.setHours(0,0,0,0);
+      let streak = v.streak||0;
+      const last = v.last? new Date(v.last): null;
+      if(!last){ streak = 1; }
+      else{
+        const diff = (today - new Date(last.setHours(0,0,0,0)))/(24*3600*1000);
+        if(diff===0){ /* counted already today */ }
+        else if(diff===1){ streak += 1; }
+        else { streak = 1; }
+      }
+      const out = {streak, last: today.toISOString()};
+      localStorage.setItem(LS.streak, JSON.stringify(out));
+      streakEl.textContent = streak;
+    }catch(e){}
+  }
+  function loadGoal(){
+    const goal = parseInt(localStorage.getItem(LS.goal)||goalInput.value)||10;
+    const progressObj = JSON.parse(localStorage.getItem(LS.goalProgress)||'{}');
+    const todayKey = new Date().toDateString();
+    const prog = progressObj[todayKey]||0;
+    goalInput.value = goal;
+    goalTotalEl.textContent = goal;
+    goalProgressEl.textContent = prog;
+  }
+  function addGoalMinutes(mins){
+    const progressObj = JSON.parse(localStorage.getItem(LS.goalProgress)||'{}');
+    const todayKey = new Date().toDateString();
+    progressObj[todayKey] = (progressObj[todayKey]||0) + mins;
+    localStorage.setItem(LS.goalProgress, JSON.stringify(progressObj));
+    goalProgressEl.textContent = progressObj[todayKey];
+  }
+
+  // Journal
+  function loadJournal(){ journalEl.value = localStorage.getItem(LS.journal)||''; }
+  function saveJournal(){ localStorage.setItem(LS.journal, journalEl.value||''); }
+  function exportData(){
+    const blob = new Blob([JSON.stringify({
+      settings: JSON.parse(localStorage.getItem(LS.settings)||'{}'),
+      streak: JSON.parse(localStorage.getItem(LS.streak)||'{}'),
+      goalProgress: JSON.parse(localStorage.getItem(LS.goalProgress)||'{}'),
+      journal: localStorage.getItem(LS.journal)||'',
+      distractions: JSON.parse(localStorage.getItem(LS.distractions)||'[]')
+    }, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'mindfulness-export.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  function importData(){
+    const inp = document.createElement('input');
+    inp.type='file'; inp.accept='application/json';
+    inp.onchange = (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const fr = new FileReader();
+      fr.onload = ()=>{
+        try{
+          const data = JSON.parse(fr.result);
+          if(data.settings) localStorage.setItem(LS.settings, JSON.stringify(data.settings));
+          if(data.streak) localStorage.setItem(LS.streak, JSON.stringify(data.streak));
+          if(data.goalProgress) localStorage.setItem(LS.goalProgress, JSON.stringify(data.goalProgress));
+          if(typeof data.journal==='string') localStorage.setItem(LS.journal, data.journal);
+          if(data.distractions) localStorage.setItem(LS.distractions, JSON.stringify(data.distractions));
+          loadSettings(); loadStreak(); loadGoal(); loadJournal(); updateDistractionLabel();
+          alert('Data imported.');
+        }catch(err){ alert('Invalid file.'); }
+      };
+      fr.readAsText(file);
+    };
+    inp.click();
+  }
+
+  // Distractions
+  function logDistraction(type='other'){
+    distractions++;
+    const arr = JSON.parse(localStorage.getItem(LS.distractions)||'[]');
+    arr.push({t: Date.now(), type});
+    localStorage.setItem(LS.distractions, JSON.stringify(arr));
+    updateDistractionLabel();
+  }
+  function updateDistractionLabel(){
+    const arr = JSON.parse(localStorage.getItem(LS.distractions)||'[]');
+    const today = new Date().toDateString();
+    const todayCount = arr.filter(x=> new Date(x.t).toDateString()===today).length;
+    document.getElementById('dlog').textContent = todayCount+' distractions';
+  }
+
+  // Audio
+  function initAudio(){
+    if(audioCtx) return;
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const master = audioCtx.createGain(); master.gain.value=0.7; master.connect(audioCtx.destination);
+    ambientGain = audioCtx.createGain(); ambientGain.gain.value=0.25; ambientGain.connect(master);
+    cueGain = audioCtx.createGain(); cueGain.gain.value=0.35; cueGain.connect(master);
+    loadChime();
+  }
+  function loadChime(){
+    // synthesize a simple chime buffer
+    const sr = audioCtx.sampleRate, dur=1.2;
+    const buf = audioCtx.createBuffer(1, sr*dur, sr);
+    const d = buf.getChannelData(0);
+    function env(t){ return Math.exp(-3*t); }
+    for(let i=0;i<d.length;i++){
+      const t = i/sr;
+      const f1 = 880, f2 = 660, f3=1100;
+      d[i] = (Math.sin(2*Math.PI*f1*t)+0.6*Math.sin(2*Math.PI*f2*t)+0.4*Math.sin(2*Math.PI*f3*t))*0.15*env(t);
+    }
+    chimeBuf = buf;
+  }
+  function playChime(){
+    if(!audioCtx || !chimeBuf || muted) return;
+    const s = audioCtx.createBufferSource();
+    s.buffer = chimeBuf;
+    s.connect(cueGain);
+    s.start();
+  }
+  function createNoise(kind='pink'){
+    // returns node with .gain to control
+    const node = audioCtx.createScriptProcessor(1024,1,1);
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    node.onaudioprocess = function(e){
+      const out = e.outputBuffer.getChannelData(0);
+      for(let i=0;i<out.length;i++){
+        const white = Math.random()*2-1;
+        if(kind==='brown'){
+          b0 = (b0 + 0.02*white)/1.02;
+          out[i] = b0*3.5;
+        } else { // pink
+          b0 = 0.99886*b0 + white*0.0555179;
+          b1 = 0.99332*b1 + white*0.0750759;
+          b2 = 0.96900*b2 + white*0.1538520;
+          b3 = 0.86650*b3 + white*0.3104856;
+          b4 = 0.55000*b4 + white*0.5329522;
+          b5 = -0.7616*b5 - white*0.0168980;
+          out[i] = (b0+b1+b2+b3+b4+b5+b6 + white*0.5362)*0.11;
+          b6 = white*0.115926;
+        }
+      }
+    };
+    const g = audioCtx.createGain(); g.gain.value=0.2;
+    node.connect(g);
+    return {out:g, node};
+  }
+  function createOsc(freq, type='sine', gain=0.05){
+    const o = audioCtx.createOscillator(); o.type=type; o.frequency.value=freq;
+    const g = audioCtx.createGain(); g.gain.value=gain;
+    o.connect(g);
+    o.start();
+    return {out:g, osc:o};
+  }
+  let ambientNodes=[];
+  function stopAmbient(){
+    ambientNodes.forEach(n=>{
+      try{ if(n.stop) n.stop(); }catch(e){}
+      try{ if(n.disconnect) n.disconnect(); }catch(e){}
+      try{ if(n.osc) n.osc.stop(); }catch(e){}
+      try{ if(n.node) n.node.disconnect(); }catch(e){}
+    });
+    ambientNodes=[];
+  }
+  function createAmbient(kind){
+    stopAmbient();
+    if(!audioCtx) return;
+    if(kind==='mute'){ ambientGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1); return; }
+    ambientGain.gain.setTargetAtTime(0.25, audioCtx.currentTime, 0.2);
+
+    // helpers
+    function connect(node){ node.out.connect(ambientGain); ambientNodes.push(node.out); return node; }
+    function osc(freq, type='sine', g=0.05){ const o=createOsc(freq,type,g); o.out.connect(ambientGain); ambientNodes.push(o.out); ambientNodes.push(o.osc); return o; }
+
+    if(kind==='ambient'){
+      // layered detuned pads + lowpass drift
+      const base=110; const oscs=[base, base*1.5, base*2].map(f=>osc(f,'sine',0.04));
+      oscs.forEach((o,i)=>{ const l=audioCtx.createBiquadFilter(); l.type='lowpass'; l.frequency.value=600+200*i; o.out.connect(l).connect(ambientGain); ambientNodes.push(l); });
+    } else if(kind==='birds'){
+      // random chirps
+      const gain = audioCtx.createGain(); gain.gain.value=0.15; gain.connect(ambientGain); ambientNodes.push(gain);
+      function chirp(){
+        if(muted) return;
+        const o = audioCtx.createOscillator(); o.type='sine';
+        const g = audioCtx.createGain(); g.gain.value=0.0001;
+        o.connect(g).connect(gain);
+        const now = audioCtx.currentTime;
+        const f0 = 1500+Math.random()*1200, f1=f0 + 600*Math.random();
+        o.frequency.setValueAtTime(f0, now);
+        o.frequency.exponentialRampToValueAtTime(f1, now+0.12);
+        g.gain.exponentialRampToValueAtTime(0.2, now+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now+0.25);
+        o.start(now); o.stop(now+0.3);
+      }
+      const int = setInterval(chirp, 700);
+      ambientNodes.push({stop:()=>clearInterval(int), disconnect:()=>clearInterval(int)});
+      const wind = createNoise('pink'); connect(wind).out.gain.value=0.05;
+    } else if(kind==='forest'){
+      const pink = createNoise('pink'); connect(pink).out.gain.value=0.15;
+      const lowWind = createNoise('brown'); connect(lowWind).out.gain.value=0.08;
+      // sporadic bird
+      const int=setInterval(()=>{ if(Math.random()<0.5) return; if(muted) return;
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.type='triangle'; o.connect(g).connect(ambientGain);
+        const now=audioCtx.currentTime; g.gain.value=0.0001;
+        o.frequency.setValueAtTime(900,now); o.frequency.exponentialRampToValueAtTime(1500,now+0.1);
+        g.gain.exponentialRampToValueAtTime(0.08,now+0.02); g.gain.exponentialRampToValueAtTime(0.0001,now+0.3);
+        o.start(now); o.stop(now+0.35);
+      }, 2000);
+      ambientNodes.push({stop:()=>clearInterval(int), disconnect:()=>clearInterval(int)});
+    } else if(kind==='creek'){
+      const pink = createNoise('pink'); connect(pink).out.gain.value=0.25;
+    } else if(kind==='wind'){
+      const brown = createNoise('brown'); connect(brown).out.gain.value=0.2;
+    } else if(kind==='rainLight'){
+      const pink = createNoise('pink'); connect(pink).out.gain.value=0.2;
+      // soft occasional drops via short noise bursts
+      const int = setInterval(()=>{ if(muted) return;
+        const g = audioCtx.createGain(); g.gain.value=0.0001; g.connect(ambientGain);
+        const now=audioCtx.currentTime;
+        g.gain.exponentialRampToValueAtTime(0.15, now+0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now+0.08);
+        const sp = audioCtx.createScriptProcessor(256,1,1);
+        sp.onaudioprocess = e=>{
+          const out=e.outputBuffer.getChannelData(0);
+          for(let i=0;i<out.length;i++) out[i]= (Math.random()*2-1)*0.25;
+        };
+        sp.connect(g);
+        setTimeout(()=>{try{sp.disconnect()}catch(e){}}, 120);
+        ambientNodes.push(g); ambientNodes.push(sp);
+      }, 1500);
+      ambientNodes.push({stop:()=>clearInterval(int), disconnect:()=>clearInterval(int)});
+    } else if(kind==='rainThunder'){
+      const pink = createNoise('pink'); connect(pink).out.gain.value=0.32;
+      // occasional thunder low rumble
+      const int = setInterval(()=>{ if(Math.random()<0.7 || muted) return;
+        const o = audioCtx.createOscillator(); o.type='sine'; o.frequency.value=40+Math.random()*30;
+        const g = audioCtx.createGain(); g.gain.value=0.0001;
+        o.connect(g).connect(ambientGain); const now=audioCtx.currentTime;
+        g.gain.linearRampToValueAtTime(0.3, now+0.8);
+        g.gain.exponentialRampToValueAtTime(0.0001, now+3.5);
+        o.start(now); o.stop(now+4);
+      }, 12000);
+      ambientNodes.push({stop:()=>clearInterval(int), disconnect:()=>clearInterval(int)});
+    } else if(kind==='ocean'){
+      const brown = createNoise('brown'); connect(brown).out.gain.value=0.28;
+      // periodic swell with lowpass filter
+      const lp = audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=800;
+      ambientGain.disconnect(); ambientGain.connect(lp).connect(audioCtx.destination);
+      const lfo = audioCtx.createOscillator(); lfo.frequency.value=0.06; lfo.type='sine';
+      const lfg = audioCtx.createGain(); lfg.gain.value=500; lfo.connect(lfg).connect(lp.frequency); lfo.start();
+      ambientNodes.push(lp, lfo, lfg);
+    } else if(kind==='brownNoise'){
+      const n = createNoise('brown'); connect(n).out.gain.value=0.22;
+    } else if(kind==='pinkNoise'){
+      const n = createNoise('pink'); connect(n).out.gain.value=0.18;
+    } else if(kind==='bowl'){
+      // slow repeating bowl tone
+      const base = 196; // G3
+      const osc1 = osc(base,'sine',0.05); const osc2 = osc(base*2.01,'sine',0.03);
+      const int = setInterval(()=>{ if(muted) return;
+        const g = audioCtx.createGain(); g.gain.value=0.0001; g.connect(ambientGain);
+        const now=audioCtx.currentTime;
+        g.gain.exponentialRampToValueAtTime(0.25, now+0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, now+2.2);
+        const src = audioCtx.createOscillator(); src.type='sine'; src.frequency.value=base*1.5;
+        src.connect(g); src.start(now); src.stop(now+2.3);
+      }, 7000);
+      ambientNodes.push({stop:()=>clearInterval(int), disconnect:()=>clearInterval(int)});
+    } else if(kind==='om'){
+      const o1 = createOsc(136.1,'sine',0.05); const o2=createOsc(272.2,'sine',0.04);
+      o1.out.connect(ambientGain); o2.out.connect(ambientGain);
+      ambientNodes.push(o1.out,o1.osc,o2.out,o2.osc);
+    } else if(kind==='chimes'){
+      const int=setInterval(()=>{ if(muted) return; playChime(); }, 6000);
+      ambientNodes.push({stop:()=>clearInterval(int), disconnect:()=>clearInterval(int)});
+    }
+  }
+  function playCue(type='in'){
+    if(!audioCtx || muted) return;
+    if(chimesCueEl.checked){ playChime(); return; }
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type='sine';
+    let f0=520, f1=660;
+    if(type==='hold'){ f0=440; f1=440; }
+    if(type==='out'){ f0=660; f1=420; }
+    o.frequency.setValueAtTime(f0, now);
+    o.frequency.linearRampToValueAtTime(f1, now+0.35);
+    g.gain.value=0.0001;
+    g.gain.exponentialRampToValueAtTime(0.2, now+0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, now+0.45);
+    o.connect(g).connect(cueGain); o.start(now); o.stop(now+0.5);
+  }
+
+  // WebGL Visuals with many modes
+  function initGL(){
+    gl = canvas.getContext('webgl');
+    if(!gl){ console.warn('WebGL not supported'); return; }
+    const vs = 'attribute vec2 p; void main(){ gl_Position=vec4(p,0.0,1.0);}';
+    const fs = `
+      precision highp float;
+      uniform vec2 iRes;
+      uniform float iTime;
+      uniform float phase;
+      uniform vec4 breath;
+      uniform float mode; // choose pattern
+      uniform float intensity; // reduced motion
+
+      vec3 pal(float t, vec3 a, vec3 b, vec3 c, vec3 d){ return a + b*cos(6.28318*(c*t+d)); }
+      mat2 rot(float a){ float s=sin(a), c=cos(a); return mat2(c,-s,s,c); }
+      float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.34); return fract(p.x*p.y); }
+
+      float fern(vec2 uv, float t){
+        uv *= 2.2;
+        float a = mix(0.6, 1.2, 0.5+0.5*sin(t*0.2));
+        uv *= rot(0.2*sin(t*0.05));
+        float d = 0.0; vec2 z = uv;
+        for(int i=0;i<60;i++){ z = abs(z*rot(0.6))*a - vec2(0.2,0.5); d += exp(-dot(z,z)*2.0); }
+        return d/20.0;
+      }
+      float flow(vec2 uv, float t){
+        uv *= 1.2; float acc=0.0; vec2 p=uv;
+        for(int i=0;i<50;i++){ float a=sin(p.x*1.7+t*0.25)+cos(p.y*1.3-t*0.22); vec2 v=vec2(cos(a),sin(a)); p+=v*0.05; acc+=exp(-length(p-uv)*8.0); }
+        return acc/8.0;
+      }
+      float galaxy(vec2 uv, float t){
+        float r=length(uv); float ang=atan(uv.y,uv.x);
+        float arms=3.0 + 1.0*sin(t*0.07);
+        float twist=ang + r*4.0 + 0.5*sin(t*0.15);
+        float bands=0.5 + 0.5*cos(twist*arms);
+        float core=exp(-r*r*2.5);
+        float dust=bands*exp(-r*1.2);
+        return core*1.2 + dust;
+      }
+      float lotus(vec2 uv, float t){
+        float r=length(uv); float a=atan(uv.y,uv.x);
+        float petals=6.0 + 2.0*sin(t*0.2);
+        float k=abs(cos(a*petals))*exp(-r*2.2);
+        return k;
+      }
+      float mandala(vec2 uv, float t){
+        float r=length(uv); float a=atan(uv.y,uv.x);
+        float seg=8.0;
+        float s=abs(sin(a*seg))*exp(-r*1.8);
+        s += 0.3*abs(sin((a+sin(t*0.3))*seg*0.5))*exp(-r*3.0);
+        return s;
+      }
+      float waves(vec2 uv, float t){
+        uv.y += 0.1*sin(uv.x*3.0 + t*0.7);
+        uv.y += 0.05*sin(uv.x*5.0 - t*1.2);
+        return exp(-abs(uv.y)*6.0);
+      }
+      float mountains(vec2 uv, float t){
+        float h = sin(uv.x*1.5)+sin(uv.x*0.7+1.0)+sin(uv.x*2.3+2.0);
+        h*=0.2; h -= 0.2;
+        return smoothstep(h-0.02,h+0.02,uv.y);
+      }
+      float canopy(vec2 uv, float t){
+        float c = 0.0;
+        for(int i=0;i<8;i++){
+          float a = t*0.1 + float(i)*0.5;
+          vec2 p = uv*rot(a);
+          c += exp(-length(p-vec2(0.3*sin(a),0.3*cos(a)))*6.0);
+        }
+        return c*0.2;
+      }
+      float ring(vec2 uv, float t, float breathPos){
+        float r=length(uv);
+        float R = 0.2 + 0.25*breathPos;
+        return exp(-pow(abs(r-R)*12.0,2.0));
+      }
+      float starfield(vec2 uv, float t){
+        float d=0.0;
+        for(int i=0;i<20;i++){
+          vec2 p = vec2(hash(vec2(i,1.2))*2.0-1.0, hash(vec2(i,5.7))*2.0-1.0);
+          float tw = 0.5+0.5*sin(t*0.8+float(i));
+          d += tw*exp(-length(uv-p)*40.0);
+        }
+        return d*0.3;
+      }
+      float sand(vec2 uv, float t){
+        float rid = sin(uv.x*6.0 + 0.3*sin(t*0.4)) * 0.5 + 0.5;
+        rid *= exp(-abs(uv.y)*2.0);
+        return rid;
+      }
+      float clouds(vec2 uv, float t){
+        float v = 0.0; vec2 p=uv;
+        for(int i=0;i<5;i++){ v += (sin(p.x*2.0)+cos(p.y*2.0))*0.25; p*=1.7; p*=rot(0.4); }
+        v = 0.5+0.5*sin(v + t*0.08);
+        return v*exp(-length(uv)*0.8);
+      }
+      float quilts(vec2 uv, float t){
+        uv*=3.0;
+        vec2 id=floor(uv);
+        vec2 gv=fract(uv)-0.5;
+        float d=exp(-dot(gv,gv)*8.0);
+        return d*(0.5+0.5*sin(dot(id,vec2(1.7,2.3))+t*0.6));
+      }
+
+      void main(){
+        vec2 uv=(gl_FragCoord.xy-0.5*iRes.xy)/iRes.y;
+
+        float cycle = (breath.x+breath.y+breath.z+breath.w)+0.0001;
+        float cycleT = mod(iTime, cycle);
+        float inEnd = breath.x, h1End = inEnd+breath.y, outEnd = h1End+breath.z;
+        float breathPos=0.0;
+        if(cycleT<inEnd) breathPos=smoothstep(0.0,1.0,cycleT/inEnd);
+        else if(cycleT<h1End) breathPos=1.0;
+        else if(cycleT<outEnd) breathPos=1.0 - smoothstep(0.0,1.0,(cycleT-h1End)/breath.z);
+        else breathPos=0.0;
+
+        float amp = mix(0.4, 1.0, breathPos);
+        float t = iTime * mix(1.0, 0.5, intensity); // intensity reduces speed
+
+        vec3 col=vec3(0.0);
+        float d=0.0;
+
+        if(mode<0.5){ d=fern(uv*amp, t*0.6);
+          col=pal(d*0.6+breathPos*0.3, vec3(0.18,0.23,0.35), vec3(0.35,0.45,0.65), vec3(0.5), vec3(0.0,0.2,0.4));
+          col += vec3(0.15,0.35,0.45)*d;
+        } else if(mode<1.5){ d=flow(uv*rot(0.3*breathPos), t*0.8);
+          col=pal(d*0.5+breathPos*0.4, vec3(0.08,0.10,0.18), vec3(0.35,0.45,0.7), vec3(0.5), vec3(0.3,0.15,0.6));
+          col += vec3(0.10,0.45,0.5)*d*0.6;
+        } else if(mode<2.5){ d=galaxy(uv*rot(0.4*breathPos), t*0.5);
+          col=pal(d*0.8+breathPos*0.2, vec3(0.05,0.08,0.15), vec3(0.4,0.5,0.85), vec3(0.5), vec3(0.2,0.3,0.7));
+          col += vec3(0.8,0.9,1.2)*pow(d,2.0)*0.2;
+        } else if(mode<3.5){ d=lotus(uv*rot(0.2*sin(t*0.2)), t);
+          col=mix(vec3(0.05,0.08,0.12), vec3(0.3,0.8,0.7), d);
+        } else if(mode<4.5){ d=mandala(uv, t);
+          col=mix(vec3(0.06,0.07,0.15), vec3(0.8,0.7,1.0), d);
+        } else if(mode<5.5){ d=waves(uv*vec2(1.0,1.4), t);
+          col=mix(vec3(0.02,0.08,0.16), vec3(0.5,0.8,1.0), d);
+        } else if(mode<6.5){ d=mountains(uv*vec2(1.0,0.8), t);
+          col=mix(vec3(0.05,0.08,0.12), vec3(0.4,0.7,0.8), d);
+        } else if(mode<7.5){ d=canopy(uv, t);
+          col=mix(vec3(0.03,0.08,0.1), vec3(0.4,0.9,0.6), d);
+        } else if(mode<8.5){ d=ring(uv, t, breathPos);
+          col=mix(vec3(0.06,0.08,0.12), vec3(0.7,0.6,1.0), d);
+        } else if(mode<9.5){ d=starfield(uv*rot(0.1*t), t);
+          col=mix(vec3(0.02,0.06,0.12), vec3(0.7,0.85,1.0), d);
+        } else if(mode<10.5){ d=sand(uv*vec2(1.0,0.8), t);
+          col=mix(vec3(0.07,0.06,0.1), vec3(0.9,0.8,0.6), d);
+        } else if(mode<11.5){ d=clouds(uv, t);
+          col=mix(vec3(0.05,0.08,0.12), vec3(0.8,0.9,1.0), d);
+        } else { d=quilts(uv, t);
+          col=mix(vec3(0.06,0.08,0.12), vec3(0.7,0.9,0.9), d);
+        }
+
+        vec3 tint = phase<0.5? vec3(0.4,1.0,0.9) : (phase<1.5? vec3(1.0,0.9,0.5) : (phase<2.5? vec3(1.0,0.6,0.7) : vec3(0.9,0.8,0.5)));
+        col *= 0.7 + 0.3*normalize(tint);
+        float v = smoothstep(1.2, 0.2, length(uv));
+        col *= v;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+    function compile(t,src){ const s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog); program=prog;
+
+    const buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc=gl.getAttribLocation(prog,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+
+    uniforms.iTime = gl.getUniformLocation(prog,'iTime');
+    uniforms.iRes  = gl.getUniformLocation(prog,'iRes');
+    uniforms.phase = gl.getUniformLocation(prog,'phase');
+    uniforms.breath= gl.getUniformLocation(prog,'breath');
+    uniforms.mode  = gl.getUniformLocation(prog,'mode');
+    uniforms.intensity = gl.getUniformLocation(prog,'intensity');
+
+    resize();
+    window.addEventListener('resize', resize);
+  }
+  function resize(){
+    const dpr = Math.min(2, window.devicePixelRatio||1);
+    const w = Math.floor(canvas.clientWidth*dpr);
+    const h = Math.floor(canvas.clientHeight*dpr);
+    if(canvas.width!==w || canvas.height!==h){ canvas.width=w; canvas.height=h; }
+    if(gl){ gl.viewport(0,0,w,h); gl.uniform2f(uniforms.iRes, w,h); }
+  }
+
+  // Mapping pattern names to mode indices
+  function modeFor(name){
+    const map = {
+      fern:0, flow:1, galaxy:2, lotus:3, mandala:4, waves:5,
+      mountains:6, forest:7, breathingRing:8, starfield:9, sand:10, clouds:11, quilts:12
+    };
+    return map[name]||0;
+  }
+
+  function setPhaseBadge(idx){
+    const names = ['INHALE','HOLD','EXHALE','HOLD'];
+    const cls = idx===0?'in': idx===1?'hold': idx===2?'out':'hold';
+    phaseBadge.textContent = names[idx];
+    phaseBadge.className = 'phase '+cls;
+    phaseBadge2.textContent = names[idx];
+    phaseBadge2.className = 'phase '+cls;
+  }
+
+  function parseBreath(str){ return str.split('-').map(x=>Math.max(0, parseFloat(x)||0)); }
+  function totalPatternSeconds(){ return breathPattern.reduce((a,b)=>a+b,0); }
+
+  function updateBRPM(nowMs){
+    const cutoff = nowMs - 120000;
+    breathHistory = breathHistory.filter(ts=>ts>=cutoff);
+    const mins = (breathHistory.length<2)?0:((breathHistory[breathHistory.length-1]-breathHistory[0])/60000);
+    const rate = (mins<=0)?0:((breathHistory.length-1)/mins);
+    brpmEl.textContent = rate.toFixed(1);
+  }
+
+  function resetSessionState(){
+    running=false; paused=false;
+    cycleIdx=0; phaseIdx=0; elapsedInPhase=0;
+    breathHistory=[];
+    phaseFill.style.width='0%';
+    cycleCountEl.textContent='0';
+    phaseTimeLeftEl.textContent='0.0s';
+    totalTimeLeftEl.textContent=fmtMMSS(0);
+    setPhaseBadge(0);
+    brpmEl.textContent='0.0';
+    coachFill.setAttribute('stroke-dashoffset','201');
+  }
+
+  function startSession(){
+    totalDuration = clamp(parseInt(durationInput.value)||10,1,90)*60;
+    breathPattern = parseBreath(breathSel.value);
+    mode = modeFor(patternSel.value);
+    initAudio();
+    createAmbient(soundSel.value);
+
+    running=true; paused=false;
+    sessionEndTs = performance.now()/1000 + totalDuration;
+    cycleIdx=0; phaseIdx=0; elapsedInPhase=0;
+    setPhaseBadge(phaseIdx); lastFrame=performance.now()/1000;
+    startBtn.disabled=true; pauseBtn.disabled=false; resetBtn.disabled=false;
+
+    playCue('in');
+    cancelAnimationFrame(rafId);
+    rafId=requestAnimationFrame(tick);
+  }
+
+  function pauseSession(){
+    if(!running) return;
+    paused=!paused;
+    if(!paused){ lastFrame=performance.now()/1000; sessionEndTs = performance.now()/1000 + parseTimeLeft(); rafId=requestAnimationFrame(tick); }
+    else cancelAnimationFrame(rafId);
+    pauseBtn.textContent = paused? 'Resume':'Pause';
+  }
+
+  function resetSession(){
+    cancelAnimationFrame(rafId);
+    resetSessionState();
+    startBtn.disabled=false; pauseBtn.disabled=true; resetBtn.disabled=true;
+    // stop ambient if muted selection
+    if(soundSel.value==='mute' && audioCtx){ stopAmbient(); }
+  }
+
+  function parseTimeLeft(){ return Math.max(0, sessionEndTs - performance.now()/1000); }
+
+  function nextPhase(){
+    const prev=phaseIdx;
+    phaseIdx=(phaseIdx+1)%4;
+    elapsedInPhase=0;
+    setPhaseBadge(phaseIdx);
+    if(phaseIdx===0){
+      cycleIdx++; cycleCountEl.textContent=String(cycleIdx);
+      breathHistory.push(performance.now());
+      updateBRPM(performance.now());
+    }
+    if(phaseIdx===0) playCue('in'); else if(phaseIdx===1 || phaseIdx===3) playCue('hold'); else if(phaseIdx===2) playCue('out');
+  }
+
+  function tick(){
+    const t = performance.now()/1000;
+    const maxDt = reducedMotion? 0.03 : 0.06;
+    const dt = Math.max(0.0001, Math.min(maxDt, t - lastFrame));
+    lastFrame=t;
+
+    // timers
+    const phaseDur = breathPattern[phaseIdx];
+    elapsedInPhase += dt;
+    if(phaseDur===0 || elapsedInPhase>=phaseDur) nextPhase();
+    const phaseLeft = Math.max(0, phaseDur - elapsedInPhase);
+    phaseTimeLeftEl.textContent = phaseLeft.toFixed(1)+'s';
+    const timeLeft = parseTimeLeft();
+    totalTimeLeftEl.textContent = fmtMMSS(timeLeft);
+
+    // progress
+    const frac = phaseDur>0 ? Math.min(1, elapsedInPhase/phaseDur) : 1;
+    phaseFill.style.width = (frac*100).toFixed(1)+'%';
+    // breath coach ring
+    const ringLen = 201; // 2*pi*r approx for r=32
+    const offset = ringLen * (1-frac);
+    coachFill.setAttribute('stroke-dashoffset', String(offset));
+
+    // render
+    renderGL(t);
+
+    if(running && !paused){
+      if(timeLeft<=0){
+        saveStreakSessionComplete();
+        addGoalMinutes(Math.round(totalDuration/60));
+        resetSession();
+        return;
+      }
+      rafId=requestAnimationFrame(tick);
+    }
+  }
+
+  function renderGL(now){
+    if(!gl) return;
+    gl.useProgram(program);
+    gl.uniform1f(uniforms.iTime, now);
+    gl.uniform1f(uniforms.phase, phaseIdx);
+    gl.uniform4f(uniforms.breath, breathPattern[0], breathPattern[1], breathPattern[2], breathPattern[3]);
+    gl.uniform1f(uniforms.mode, mode);
+    gl.uniform1f(uniforms.intensity, reducedMotion?1.0:0.0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // Theme
+  function applyTheme(theme){
+    const root = document.documentElement;
+    if(theme==='forest'){
+      root.style.setProperty('--bg','#0a1a14');
+      root.style.setProperty('--accent','#67f5b2');
+      root.style.setProperty('--accent2','#5cc2ff');
+    } else if(theme==='ocean'){
+      root.style.setProperty('--bg','#071421');
+      root.style.setProperty('--accent','#5be0ff');
+      root.style.setProperty('--accent2','#8aa8ff');
+    } else if(theme==='rose'){
+      root.style.setProperty('--bg','#1a0f17');
+      root.style.setProperty('--accent','#ff86c8');
+      root.style.setProperty('--accent2','#a08bff');
+    } else { // night
+      root.style.setProperty('--bg','#0b1020');
+      root.style.setProperty('--accent','#79ffe1');
+      root.style.setProperty('--accent2','#a08bff');
+    }
+  }
+
+  // Events
+  startBtn.addEventListener('click', startSession);
+  pauseBtn.addEventListener('click', pauseSession);
+  resetBtn.addEventListener('click', resetSession);
+  helpBtn.addEventListener('click', ()=>{ helpModal.style.display='flex'; });
+  closeHelp.addEventListener('click', ()=>{ helpModal.style.display='none'; });
+
+  soundSel.addEventListener('change', ()=>{ if(audioCtx) createAmbient(soundSel.value); saveSettings(); });
+  breathSel.addEventListener('change', ()=>{ breathPattern=parseBreath(breathSel.value); saveSettings(); });
+  patternSel.addEventListener('change', ()=>{ mode=modeFor(patternSel.value); saveSettings(); });
+  durationInput.addEventListener('change', ()=>{ durationInput.value=clamp(parseInt(durationInput.value)||10,1,90); saveSettings(); });
+  goalInput.addEventListener('change', ()=>{ goalInput.value=clamp(parseInt(goalInput.value)||10,1,120); goalTotalEl.textContent=goalInput.value; localStorage.setItem(LS.goal, goalInput.value); saveSettings(); });
+  reducedMotionEl.addEventListener('change', ()=>{ reducedMotion=reducedMotionEl.checked; saveSettings(); });
+  chimesCueEl.addEventListener('change', saveSettings);
+  themeSel.addEventListener('change', ()=>{ applyTheme(themeSel.value); saveSettings(); });
+
+  saveNoteBtn.addEventListener('click', ()=>{ saveJournal(); });
+  exportBtn.addEventListener('click', exportData);
+  importBtn.addEventListener('click', importData);
+
+  document.querySelectorAll('[data-distract]').forEach(btn=>{
+    btn.addEventListener('click', ()=>logDistraction(btn.getAttribute('data-distract')));
+  });
+
+  document.querySelectorAll('[data-preset]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const p = btn.getAttribute('data-preset');
+      if(p==='box') breathSel.value='5-5-5-5';
+      else if(p==='478') breathSel.value='4-7-8-0';
+      else if(p==='calm') breathSel.value='4-4-6-2';
+      else if(p==='deep') breathSel.value='6-2-7-2';
+      breathPattern = parseBreath(breathSel.value);
+      saveSettings();
+    });
+  });
+
+  window.addEventListener('keydown', (e)=>{
+    if(e.code==='Space'){ e.preventDefault(); if(!startBtn.disabled) startSession(); else pauseSession(); }
+    if(e.key==='m' || e.key==='M'){ muted=!muted; if(audioCtx){ const target=muted?0:0.35; cueGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.05); ambientGain.gain.setTargetAtTime(muted?0:0.25, audioCtx.currentTime, 0.2); } }
+    if(e.key==='f' || e.key==='F'){ toggleFullScreen(); }
+    if(e.key==='h' || e.key==='H'){ helpModal.style.display='flex'; }
+    if(e.key==='d' || e.key==='D'){ logDistraction('hotkey'); }
+    if(e.key==='j' || e.key==='J'){ journalEl.focus(); }
+  });
+
+  function toggleFullScreen(){
+    if(!document.fullscreenElement){ document.documentElement.requestFullscreen().catch(()=>{}); }
+    else { document.exitFullscreen().catch(()=>{}); }
+  }
+
+  // Init
+  function init(){
+    initGL(); resize();
+    loadSettings(); loadStreak(); loadGoal(); loadJournal(); updateDistractionLabel();
+  }
+  init();
+
+  // Autoplay policy: resume audio on first interaction
+  window.addEventListener('pointerdown', ()=>{ if(!audioCtx){ initAudio(); createAmbient(soundSel.value); } }, {once:true});
+})();
+</script>
+</body>
+</html>
